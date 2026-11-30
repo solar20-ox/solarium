@@ -1,0 +1,1945 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3C302B">
+  <title>SOLARIUM / ENERGY STUDIO · Мониторинг солнечной панели</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            voidBg: '#3C302B',
+            cardBg: '#473832',
+            cardHover: '#51413A',
+            cardStroke: '#604C44',
+            pastelPink: '#C98292',
+            pastelPinkSoft: '#E3B7BF',
+            pastelLime: '#8DB7A5',
+            pastelYellow: '#D5AF68',
+            pastelLavender: '#B5A0C9',
+            mutedText: '#B3A39B'
+          },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+            sans: ['"Inter"', '"Plus Jakarta Sans"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #3C302B;
+      --card: #473832;
+      --stroke: #604C44;
+      --pink: #C98292;
+      --lime: #8DB7A5;
+      --yellow: #D5AF68;
+      --lavender: #B5A0C9;
+      --muted: #B3A39B;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% 18%, rgba(201, 130, 146, 0.06) 0%, transparent 48%),
+        radial-gradient(circle at 82% 28%, rgba(141, 183, 165, 0.045) 0%, transparent 42%);
+      color: #FFFFFF;
+      font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-jakarta {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    .bento-card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 28px;
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .bento-card:hover {
+      border-color: #604C44;
+    }
+
+    /* Волнистый пастельно-розовый градиент центральной карточки */
+    .pink-wave-card {
+      border-radius: 28px;
+      background:
+        radial-gradient(120% 80% at 15% 15%, rgba(255, 255, 255, 0.18) 0%, transparent 52%),
+        radial-gradient(95% 75% at 85% 25%, rgba(213, 175, 104, 0.22) 0%, transparent 58%),
+        radial-gradient(110% 90% at 50% 95%, rgba(201, 130, 146, 0.92) 0%, rgba(169, 105, 119, 0.96) 58%, #744B4B 100%);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 24px 60px -20px rgba(201, 130, 146, 0.25);
+    }
+
+    .pink-wave-card::before {
+      content: "";
+      position: absolute;
+      inset: -35%;
+      background:
+        repeating-radial-gradient(
+          circle at 30% 40%,
+          rgba(255, 255, 255, 0.12) 0px,
+          rgba(255, 255, 255, 0.12) 14px,
+          rgba(201, 130, 146, 0.16) 28px,
+          rgba(255, 255, 255, 0.12) 42px
+        );
+      transform: rotate(-14deg);
+      pointer-events: none;
+    }
+
+    /* Пилюльные кнопки и навигация */
+    .nav-tab-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-tab-btn.active {
+      color: #FFFFFF;
+      background: #473832;
+      border-color: #80665B;
+    }
+
+    .pill-cta-pink {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--pink);
+      color: #3C302B;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 15px 30px;
+      border-radius: 999px;
+      border: 1px solid var(--pink);
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pill-cta-pink:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+      box-shadow: 0 12px 30px -8px rgba(201, 130, 146, 0.45);
+    }
+
+    .pill-cta-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: rgba(22, 22, 24, 0.75);
+      color: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 15px 28px;
+      border-radius: 999px;
+      border: 1px solid #604C44;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .pill-cta-outline:hover {
+      transform: translateY(-2px);
+      border-color: #80665B;
+      background: #51413A;
+    }
+
+    /* Поля ввода и селекты */
+    .dark-input,
+    .dark-select {
+      width: 100%;
+      background: #302521;
+      border: 1px solid #604C44;
+      border-radius: 16px;
+      padding: 12px 15px;
+      font-size: 14px;
+      color: #FFFFFF;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .dark-input:focus,
+    .dark-select:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 3px rgba(201, 130, 146, 0.15);
+    }
+
+    /* Слайдеры в стиле референса */
+    input[type="range"].pastel-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #59453D;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].pastel-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #3C302B;
+      border: 3.5px solid var(--pink);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    input[type="range"].pastel-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].pastel-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #3C302B;
+      border: 3.5px solid var(--pink);
+      cursor: pointer;
+    }
+
+    /* Схема размещения солнечных панелей (вид сверху) */
+    .solar-array-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      max-width: 360px;
+      margin: 16px auto;
+      padding: 14px;
+      background: #302521;
+      border: 1px solid #604C44;
+      border-radius: 20px;
+    }
+
+    .solar-array-grid span {
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, rgba(201, 130, 146, 0.85) 0%, rgba(181, 160, 201, 0.85) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Живая визуализация солнечной панели (ячейки, свечение и нагрев) */
+    .pv-module-frame {
+      background: linear-gradient(145deg, #473832 0%, #302521 100%);
+      border: 2px solid #604C44;
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+        0 18px 40px -18px rgba(201, 130, 146, var(--pv-glow, 0.25));
+      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    .pv-cells-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px;
+      border-radius: 15px;
+      background: #261D1A;
+      border: 1px solid #604C44;
+    }
+
+    .pv-cell {
+      aspect-ratio: 1.35 / 1;
+      border-radius: 5px;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(201, 130, 146, var(--cell-power, 0.45)) 0%, rgba(181, 160, 201, var(--cell-eff, 0.35)) 55%, rgba(141, 183, 165, var(--cell-current, 0.25)) 100%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.08) 0px,
+          rgba(255, 255, 255, 0.08) 1px,
+          transparent 1px,
+          transparent 7px
+        );
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: transform 0.25s ease, filter 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .pv-cell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.32), transparent 65%);
+      opacity: var(--cell-glare, 0.35);
+      pointer-events: none;
+    }
+
+    .pv-heat-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #302521;
+      border: 1px solid #604C44;
+      overflow: hidden;
+    }
+
+    .pv-heat-fill {
+      height: 100%;
+      width: 45%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8DB7A5 0%, #D5AF68 55%, #C98292 100%);
+      transition: width 0.35s ease;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .live-pulse {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-pastelPink selection:text-voidBg">
+
+  <!-- ==================== ВЕРХНЯЯ НАВИГАЦИЯ ==================== -->
+  <header class="sticky top-0 z-40 bg-voidBg/85 backdrop-blur-xl border-b border-white/[0.04]">
+    <div class="max-w-[1180px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- Логотип SOLARIUM с розовой геометрической иконкой -->
+      <button
+        type="button"
+        data-nav="home"
+        class="inline-flex items-center gap-2.5 text-left cursor-pointer group focus:outline-none"
+      >
+        <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
+          <svg width="28" height="24" viewBox="0 0 28 24" fill="none">
+            <path d="M1 3C1 1.89543 1.89543 1 3 1H7.5C11.0899 1 14 3.91015 14 7.5V16.5C14 20.0899 11.0899 23 7.5 23H3C1.89543 23 1 22.1046 1 21V16.5C1 14.2909 2.79086 12.5 5 12.5C2.79086 12.5 1 10.7091 1 8.5V3Z" fill="#C98292"/>
+            <path d="M27 3C27 1.89543 26.1046 1 25 1H20.5C16.9101 1 14 3.91015 14 7.5V16.5C14 20.0899 16.9101 23 20.5 23H25C26.1046 23 27 22.1046 27 21V16.5C27 14.2909 25.2091 12.5 23 12.5C25.2091 12.5 27 10.7091 27 8.5V3Z" fill="#C98292"/>
+          </svg>
+        </span>
+        <span class="font-jakarta font-bold text-lg tracking-tight text-white">SOLARIUM</span>
+      </button>
+
+      <!-- Пункты меню-вкладки -->
+      <nav aria-label="Разделы студии SOLARIUM" class="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+        <button type="button" data-nav="home" class="nav-tab-btn active">Обзор</button>
+        <button type="button" data-nav="monitoring" class="nav-tab-btn">Мониторинг</button>
+        <button type="button" data-nav="optimizer" class="nav-tab-btn">Оптимизация</button>
+        <button type="button" data-nav="calculator" class="nav-tab-btn">Калькулятор</button>
+        <button type="button" data-nav="tracker" class="nav-tab-btn">Sun tracker</button>
+        <button type="button" data-nav="designer" class="nav-tab-btn">Проектирование</button>
+      </nav>
+
+      <!-- Справа кнопка-капсула POST /api/telemetry -->
+      <button
+        type="button"
+        id="headerPostBtn"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#59453D] bg-[#302521] hover:border-pastelPink/60 hover:bg-[#51413A] text-xs font-medium text-white cursor-pointer transition-all shrink-0"
+      >
+        <span id="headerDot" class="w-2 h-2 rounded-full bg-pastelLime live-pulse"></span>
+        <span>POST /api/telemetry</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== ОСНОВНОЕ СОДЕРЖИМОЕ ==================== -->
+  <main class="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 pt-6 pb-16">
+
+    <!-- ================================================================
+         РАЗДЕЛ 1: ОБЗОР (HERO + БЕНТО-ПАНЕЛЬ В ТОЧНОЙ КОМПОЗИЦИИ РЕФЕРЕНСА)
+         ================================================================ -->
+    <section id="view-home" class="space-y-12">
+
+      <!-- HERO-БЛОК С ДЕКОРАТИВНЫМИ ВЕКТОРНЫМИ ЭЛЕМЕНТАМИ -->
+      <div class="relative pt-4 pb-2 text-center">
+
+        <!-- Декоративная линия + 4-лучевая лаймовая звезда слева -->
+        <svg class="hidden md:block absolute left-2 top-8 w-44 h-28 pointer-events-none opacity-80" viewBox="0 0 180 110" fill="none" aria-hidden="true">
+          <path d="M-10 38 L125 22 L15 62 L138 56 L5 96" stroke="#604C44" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M126 6 L130 18 L142 22 L130 26 L126 38 L122 26 L110 22 L122 18 Z" fill="#8DB7A5"/>
+          <circle cx="152" cy="76" r="3.5" fill="#C98292"/>
+        </svg>
+
+        <!-- 8-лучевая розовая снежинка-звезда слева снизу -->
+        <svg class="hidden sm:block absolute left-10 lg:left-24 bottom-8 w-11 h-11 pointer-events-none" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <g stroke="#C98292" stroke-width="4.2" stroke-linecap="round">
+            <line x1="22" y1="5" x2="22" y2="39"/>
+            <line x1="5" y1="22" x2="39" y2="22"/>
+            <line x1="10" y1="10" x2="34" y2="34"/>
+            <line x1="34" y1="10" x2="10" y2="34"/>
+          </g>
+        </svg>
+
+        <!-- 4-лучевая белая звезда сверху справа от переключателя -->
+        <svg class="hidden sm:block absolute right-1/4 top-2 w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z" fill="#FFFFFF"/>
+        </svg>
+
+        <!-- 16-лучевой пастельно-жёлтый солнечный взрыв + петля справа -->
+        <svg class="hidden md:block absolute right-4 lg:right-12 top-10 w-40 h-44 pointer-events-none" viewBox="0 0 160 170" fill="none" aria-hidden="true">
+          <path d="M125 26 C158 34, 152 72, 118 68 C94 65, 96 42, 122 44 C150 46, 154 96, 114 108" stroke="#80665B" stroke-width="1.3" fill="none"/>
+          <polygon
+            fill="#D5AF68"
+            points="78,16 83,34 97,20 94,39 112,32 101,48 120,49 103,59 120,68 101,70 112,86 94,79 97,98 83,84 78,102 73,84 59,98 62,79 44,86 55,70 36,68 53,59 36,49 55,48 44,32 62,39 59,20 73,34"
+          />
+          <path d="M24 94 L26 100 L32 102 L26 104 L24 110 L22 104 L16 102 L22 100 Z" fill="#8DB7A5"/>
+          <circle cx="116" cy="144" r="9" fill="#C98292"/>
+        </svg>
+
+        <!-- Двухсекционный пилюльный переключатель-статус -->
+        <div class="inline-flex items-center p-1 rounded-full bg-[#302521] border border-[#604C44] mb-7">
+          <button
+            type="button"
+            id="pillModeDemo"
+            class="px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-[#51413A] border border-[#604C44] text-white"
+          >
+            Демо-режим
+          </button>
+          <button
+            type="button"
+            id="pillModeServer"
+            class="px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer text-mutedText hover:text-white inline-flex items-center gap-2"
+          >
+            <span id="pillServerDot" class="w-2 h-2 rounded-full bg-pastelLime"></span>
+            <span id="pillServerText">Сервер онлайн</span>
+          </button>
+        </div>
+
+        <!-- Крупный заголовок в две строки с цветовыми акцентами -->
+        <h1 class="font-jakarta font-extrabold text-4xl sm:text-6xl md:text-[66px] leading-[1.06] tracking-[-0.03em] text-white max-w-3xl mx-auto">
+          Энергия <span class="text-pastelPink">солнца</span><br>
+          <span class="text-pastelLime">под контролем</span>
+        </h1>
+
+        <p class="mt-4 text-sm sm:text-base text-mutedText max-w-xl mx-auto">
+          Лаборатория солнечной энергетики SOLARIUM: живая телеметрия панели, расчёт выработки, оптимизация угла наклона и проектирование станции.
+        </p>
+
+        <!-- Две большие пилюльные кнопки -->
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          <button type="button" data-nav="monitoring" class="pill-cta-pink">
+            <span>Открыть мониторинг</span>
+          </button>
+          <button type="button" id="toggleSimulationBtn" class="pill-cta-outline">
+            <span id="simIcon" class="text-xs">▶</span>
+            <span id="simLabel">Демо-симуляция</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== БЕНТО-СЕТКА КАРТОЧЕК (КАК В РЕФЕРЕНСЕ) ==================== -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch pt-2">
+
+        <!-- ЛЕВАЯ КОЛОНКА (4 колонки): капсула с 4 круглыми кнопками + 2 нижние карточки -->
+        <div class="lg:col-span-4 flex flex-col justify-between gap-5">
+
+          <!-- Капсула с 4 круглыми цветными кнопками быстрого перехода -->
+          <div class="bento-card p-5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              data-nav="monitoring"
+              class="flex flex-col items-center gap-2 group cursor-pointer focus:outline-none"
+            >
+              <span class="w-12 h-12 rounded-full bg-pastelLime text-voidBg flex items-center justify-center transition-transform group-hover:scale-105">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+              </span>
+              <span class="text-[11px] text-mutedText group-hover:text-white transition-colors">График</span>
+            </button>
+
+            <button
+              type="button"
+              data-nav="optimizer"
+              class="flex flex-col items-center gap-2 group cursor-pointer focus:outline-none"
+            >
+              <span class="w-12 h-12 rounded-full bg-pastelPink text-voidBg flex items-center justify-center transition-transform group-hover:scale-105">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+              </span>
+              <span class="text-[11px] text-mutedText group-hover:text-white transition-colors">Угол</span>
+            </button>
+
+            <button
+              type="button"
+              data-nav="calculator"
+              class="flex flex-col items-center gap-2 group cursor-pointer focus:outline-none"
+            >
+              <span class="w-12 h-12 rounded-full bg-pastelYellow text-voidBg flex items-center justify-center transition-transform group-hover:scale-105">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="3"></rect>
+                  <line x1="8" y1="6" x2="16" y2="6"></line>
+                  <line x1="8" y1="11" x2="8.01" y2="11"></line>
+                  <line x1="12" y1="11" x2="12.01" y2="11"></line>
+                  <line x1="16" y1="11" x2="16.01" y2="11"></line>
+                  <line x1="8" y1="16" x2="8.01" y2="16"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  <line x1="16" y1="16" x2="16.01" y2="16"></line>
+                </svg>
+              </span>
+              <span class="text-[11px] text-mutedText group-hover:text-white transition-colors">Расчёт</span>
+            </button>
+
+            <button
+              type="button"
+              data-nav="designer"
+              class="flex flex-col items-center gap-2 group cursor-pointer focus:outline-none"
+            >
+              <span class="w-12 h-12 rounded-full bg-pastelLavender text-voidBg flex items-center justify-center transition-transform group-hover:scale-105">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                </svg>
+              </span>
+              <span class="text-[11px] text-mutedText group-hover:text-white transition-colors">Проект</span>
+            </button>
+          </div>
+
+          <!-- Нижний ряд левой колонки: мини-график напряжения (лаймовая волна) + переход к оптимизации -->
+          <div class="grid grid-cols-2 gap-4 flex-1">
+            <!-- Мини-график напряжения -->
+            <div class="bento-card p-4 flex flex-col justify-between overflow-hidden relative">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-mutedText">Напряжение</span>
+                <span id="heroVoltageBadge" class="text-xs font-jakarta font-bold text-pastelLime">18.50 В</span>
+              </div>
+
+              <div class="my-2">
+                <svg id="miniVoltageSvg" viewBox="0 0 160 64" class="w-full h-16 overflow-visible" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="limeWaveFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#8DB7A5" stop-opacity="0.32"/>
+                      <stop offset="100%" stop-color="#8DB7A5" stop-opacity="0.0"/>
+                    </linearGradient>
+                  </defs>
+                  <path id="miniVoltageArea" d="M0,45 Q25,20 50,36 T100,28 T160,34 L160,64 L0,64 Z" fill="url(#limeWaveFill)"/>
+                  <path id="miniVoltageLine" d="M0,45 Q25,20 50,36 T100,28 T160,34" fill="none" stroke="#8DB7A5" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-mutedText">
+                <span>Ток</span>
+                <strong id="heroCurrentText" class="text-white font-semibold">2.45 А</strong>
+              </div>
+            </div>
+
+            <!-- Карточка перехода к аналитике / оптимизации с круглой розовой иконкой -->
+            <button
+              type="button"
+              data-nav="optimizer"
+              class="bento-card p-4 text-left flex flex-col justify-between cursor-pointer group focus:outline-none"
+            >
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-full bg-pastelPink/20 border border-pastelPink/40 text-pastelPink flex items-center justify-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                  </svg>
+                </span>
+                <span class="text-mutedText group-hover:text-white group-hover:translate-x-0.5 transition-all">→</span>
+              </div>
+
+              <div class="mt-4">
+                <div class="font-jakarta font-bold text-sm text-white leading-snug">
+                  Оптимизация угла
+                </div>
+                <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                  Подбор наклона и азимута панели
+                </p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- ЦЕНТРАЛЬНАЯ КОЛОНКА (4 колонки): яркая пастельно-розовая карточка генерации + слайдер КПД -->
+        <div class="lg:col-span-4 flex flex-col justify-between gap-4">
+          <!-- Главная розовая волновая карточка -->
+          <div class="pink-wave-card p-6 sm:p-7 flex flex-col items-center justify-center text-center min-h-[235px]">
+            <div class="relative z-10 flex flex-col items-center">
+              <!-- Белый круг с иконкой солнца/молнии -->
+              <div class="w-12 h-12 rounded-full bg-white text-voidBg flex items-center justify-center shadow-md mb-4">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+              </div>
+
+              <p class="text-xs font-medium text-voidBg/80">
+                Текущая генерация • <span id="heroCardSub">18.50 В • 2.45 А</span>
+              </p>
+
+              <div class="mt-1.5 font-jakarta font-extrabold text-4xl sm:text-[42px] tracking-tight text-voidBg leading-none">
+                <span id="heroPowerBig">45,32</span> <span class="text-xl font-bold">Вт</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Капсула со слайдером эффективности/КПД в % -->
+          <div class="bento-card px-5 py-4 flex items-center gap-4">
+            <span class="w-10 h-10 rounded-full bg-[#51413A] border border-[#604C44] text-pastelPink flex items-center justify-center shrink-0">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+            </span>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-medium text-white">Целевой КПД панели</span>
+                <span id="heroEffSliderVal" class="font-jakarta font-bold text-white">18.2%</span>
+              </div>
+              <input
+                id="heroEffSlider"
+                type="range"
+                min="10"
+                max="26"
+                step="0.1"
+                value="18.2"
+                class="pastel-slider"
+                aria-label="Целевой КПД панели в процентах"
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА (4 колонки): пилюля статуса/обновления + карточка температуры с крупным лаймовым кругом -->
+        <div class="lg:col-span-4 flex flex-col justify-between gap-5">
+
+          <!-- Пилюля статуса/обновления с розовым кругом -->
+          <div class="bento-card px-5 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="flex -space-x-2 shrink-0">
+                <span class="w-10 h-10 rounded-full bg-pastelLime text-voidBg font-jakarta font-bold text-xs flex items-center justify-center border-2 border-cardBg">
+                  DC
+                </span>
+                <span class="w-10 h-10 rounded-full bg-pastelLavender text-voidBg font-jakarta font-bold text-xs flex items-center justify-center border-2 border-cardBg">
+                  PV
+                </span>
+                <span class="w-10 h-10 rounded-full bg-pastelPink text-voidBg font-jakarta font-bold text-xs flex items-center justify-center border-2 border-cardBg">
+                  AI
+                </span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white truncate" id="heroStatusTitle">Телеметрия активна</div>
+                <div class="text-[11px] text-mutedText truncate">Обновлено: <span id="heroUpdatedTime">--:--:--</span></div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="heroQuickPostBtn"
+              title="Ввести свои показания"
+              class="w-10 h-10 rounded-full bg-[#51413A] hover:bg-pastelPink hover:text-voidBg border border-[#604C44] text-white flex items-center justify-center text-lg font-medium cursor-pointer transition-colors shrink-0"
+            >
+              +
+            </button>
+          </div>
+
+          <!-- Нижний ряд правой колонки: крупная карточка температуры с лаймовым кругом + карточка эффективности -->
+          <div class="grid grid-cols-12 gap-4 flex-1">
+            <div class="col-span-7 bento-card p-5 flex flex-col justify-between">
+              <div class="w-12 h-12 rounded-full bg-pastelLime text-voidBg flex items-center justify-center">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+                </svg>
+              </div>
+
+              <div class="mt-5">
+                <div class="text-xs text-mutedText">Температура модуля</div>
+                <div class="font-jakarta font-extrabold text-3xl text-white mt-1">
+                  <span id="heroTempBig">32.1</span> <span class="text-base font-semibold text-mutedText">°C</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-span-5 bento-card p-4 flex flex-col justify-between relative overflow-hidden">
+              <div class="flex items-center justify-between">
+                <span class="w-8 h-8 rounded-full bg-pastelPink text-voidBg flex items-center justify-center text-xs font-jakarta font-bold">
+                  %
+                </span>
+                <span class="text-[10px] text-pastelLime font-semibold">LIVE</span>
+              </div>
+
+              <div class="my-2">
+                <div class="text-[11px] text-mutedText">КПД</div>
+                <div id="heroEffBig" class="font-jakarta font-extrabold text-xl text-white mt-0.5">18.2%</div>
+              </div>
+
+              <!-- Декоративная розовая волна внизу карточки как справа на референсе -->
+              <svg viewBox="0 0 100 32" class="w-full h-7 -mx-1" preserveAspectRatio="none">
+                <path d="M0,22 Q25,8 50,20 T100,14" fill="none" stroke="#C98292" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Сводная бенто-панель описания демонстрационного режима SOLARIUM -->
+      <div class="bento-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 text-xs font-medium text-pastelPink mb-1.5">
+            <span>☼ SOLARIUM / ENERGY STUDIO</span>
+          </div>
+          <h2 class="font-jakarta font-bold text-xl sm:text-2xl text-white">
+            Добро пожаловать в SOLARIUM
+          </h2>
+          <p class="text-sm text-mutedText mt-1.5 leading-relaxed">
+            Отслеживай показатели установки в реальном времени, рассчитывай генерацию, моделируй положение солнца и создавай план размещения солнечных панелей. Тестовые показания генерируются каждые 3 секунды или задаются вручную через <span class="text-white font-medium">POST /api/telemetry</span>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 shrink-0">
+          <button type="button" data-nav="tracker" class="pill-cta-outline py-3 px-5 text-xs">
+            <span>Sun tracker</span>
+            <span>→</span>
+          </button>
+          <button type="button" data-nav="designer" class="pill-cta-outline py-3 px-5 text-xs">
+            <span>Проектирование</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Живая модель самой солнечной панели и её текущих данных -->
+      <div class="bento-card p-6 sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+          <div>
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#302521] border border-cardStroke text-[11px] font-medium text-pastelLime mb-2">
+              ● Интерактивная модель модуля PV-01
+            </span>
+            <h2 class="font-jakarta font-bold text-xl sm:text-2xl text-white">
+              Как выглядит солнечная панель сейчас
+            </h2>
+            <p class="text-sm text-mutedText mt-1 max-w-2xl">
+              Яркость и пастельное свечение ячеек отражают текущую мощность и КПД, а тепловая шкала — температуру кремниевого модуля. Отправь свои значения через <span class="text-white font-medium">POST /api/telemetry</span> или подвинь ползунок КПД, чтобы увидеть реакцию панели.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#302521] border border-cardStroke text-xs">
+            <span class="text-mutedText">Режим ячеек:</span>
+            <strong id="pvVisualModeBadge" class="font-jakarta font-bold text-pastelPink">Номинальный</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Левая часть: схема солнечной панели с 24 ячейками и тепловой шкалой -->
+          <div class="lg:col-span-7">
+            <div id="pvModuleFrame" class="pv-module-frame">
+              <div class="flex items-center justify-between text-[11px] text-mutedText mb-2.5 px-1">
+                <span class="font-jakarta font-semibold text-white">MONO-PV 24 CELLS</span>
+                <span id="pvPanelPowerTag" class="font-jakarta font-bold text-pastelPink">45.32 Вт</span>
+              </div>
+
+              <div id="pvCellsGrid" class="pv-cells-grid" aria-label="Схема ячеек солнечной панели"></div>
+
+              <div class="mt-3.5 px-1 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-mutedText">Тепловой профиль модуля (0°C — 75°C)</span>
+                  <span id="pvTempLabel" class="font-jakarta font-bold text-pastelYellow">32.1 °C</span>
+                </div>
+                <div class="pv-heat-bar">
+                  <div id="pvHeatFill" class="pv-heat-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая часть: карточки параметров и пояснение поведения панели -->
+          <div class="lg:col-span-5 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Выходная мощность</div>
+                <div id="pvSpecPower" class="font-jakarta font-extrabold text-xl text-pastelPink mt-1">45.32 Вт</div>
+                <div class="text-[11px] text-mutedText mt-0.5">U × I в реальном времени</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Напряжение / Ток</div>
+                <div id="pvSpecVI" class="font-jakarta font-extrabold text-lg text-pastelLime mt-1">18.50 В · 2.45 А</div>
+                <div class="text-[11px] text-mutedText mt-0.5">Линия постоянного тока</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Температура / КПД</div>
+                <div id="pvSpecTE" class="font-jakarta font-extrabold text-lg text-pastelYellow mt-1">32.1 °C · 18.2%</div>
+                <div class="text-[11px] text-mutedText mt-0.5">Нагрев и преобразование</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Состояние панели</div>
+                <div id="pvSpecState" class="font-jakarta font-extrabold text-lg text-pastelLavender mt-1">ONLINE</div>
+                <div id="pvSpecHint" class="text-[11px] text-mutedText mt-0.5">Стабильная генерация</div>
+              </div>
+            </div>
+
+            <div id="pvBehaviorNote" class="p-4 rounded-2xl bg-[#302521] border border-pastelPink/30 text-xs text-white/90 leading-relaxed">
+              Панель работает в штатном диапазоне: при росте тока и мощности ячейки светятся ярче, а при повышении температуры растёт заполнение тепловой шкалы.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         РАЗДЕЛ 2: МОНИТОРИНГ
+         ================================================================ -->
+    <section id="view-monitoring" class="hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cardBg border border-cardStroke text-xs text-pastelPink font-medium mb-2">
+            ● Телеметрия панели
+          </span>
+          <h2 class="font-jakarta font-extrabold text-3xl sm:text-4xl text-white tracking-tight">
+            Мониторинг солнечной панели
+          </h2>
+          <p class="text-sm text-mutedText mt-1">
+            График изменения мощности и подробные параметры системы в реальном времени.
+          </p>
+        </div>
+
+        <button type="button" id="monOpenPostBtn" class="pill-cta-pink py-3 px-6 text-xs">
+          <span>Отправить JSON (POST)</span>
+        </button>
+      </div>
+
+      <!-- 4 бенто-карточки основных параметров -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bento-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-mutedText">Мощность</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastelPink"></span>
+          </div>
+          <div class="font-jakarta font-extrabold text-2xl sm:text-3xl text-white mt-3">
+            <span id="monPower">--</span> <span class="text-sm font-medium text-mutedText">Вт</span>
+          </div>
+        </div>
+
+        <div class="bento-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-mutedText">Напряжение</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastelLime"></span>
+          </div>
+          <div class="font-jakarta font-extrabold text-2xl sm:text-3xl text-white mt-3">
+            <span id="monVoltage">--</span> <span class="text-sm font-medium text-mutedText">В</span>
+          </div>
+        </div>
+
+        <div class="bento-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-mutedText">Сила тока</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastelLavender"></span>
+          </div>
+          <div class="font-jakarta font-extrabold text-2xl sm:text-3xl text-white mt-3">
+            <span id="monCurrent">--</span> <span class="text-sm font-medium text-mutedText">А</span>
+          </div>
+        </div>
+
+        <div class="bento-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-mutedText">Температура</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastelYellow"></span>
+          </div>
+          <div class="font-jakarta font-extrabold text-2xl sm:text-3xl text-white mt-3">
+            <span id="monTemp">--</span> <span class="text-sm font-medium text-mutedText">°C</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- График Chart.js + Состояние системы -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bento-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-jakarta font-bold text-lg text-white">График мощности</h3>
+              <p class="text-xs text-mutedText">Последние 20 измерений</p>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#302521] border border-cardStroke text-xs text-pastelLime font-medium">
+              <span id="monStatusDot" class="w-2 h-2 rounded-full bg-pastelLime live-pulse"></span>
+              <span id="monStatusBadge">Сервер работает</span>
+            </div>
+          </div>
+
+          <div class="h-[310px] w-full relative">
+            <canvas id="telemetryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bento-card p-6 flex flex-col justify-between">
+          <div>
+            <h3 class="font-jakarta font-bold text-lg text-white mb-4">Состояние системы</h3>
+            <div class="divide-y divide-cardStroke text-sm">
+              <div class="py-3.5 flex items-center justify-between">
+                <span class="text-mutedText">Эффективность</span>
+                <strong id="monEfficiency" class="font-jakarta font-bold text-pastelPink">-- %</strong>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <span class="text-mutedText">Соединение</span>
+                <strong id="monConnection" class="font-jakarta font-bold text-pastelLime">Подключено</strong>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <span class="text-mutedText">Обновлено</span>
+                <strong id="monUpdated" class="font-jakarta font-bold text-white">--:--:--</strong>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs text-mutedText leading-relaxed mt-6 pt-4 border-t border-cardStroke">
+            В демонстрационном режиме значения изменяются автоматически. Для реальных показаний отправляй JSON через кнопку POST /api/telemetry.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         РАЗДЕЛ 3: ОПТИМИЗАЦИЯ
+         ================================================================ -->
+    <section id="view-optimizer" class="hidden space-y-6">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cardBg border border-cardStroke text-xs text-pastelLime font-medium mb-2">
+          ● Геометрия установки
+        </span>
+        <h2 class="font-jakarta font-extrabold text-3xl sm:text-4xl text-white tracking-tight">
+          Оптимизация панелей
+        </h2>
+        <p class="text-sm text-mutedText mt-1">
+          Оцени влияние угла наклона и направления на условную эффективность.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bento-card p-6 space-y-5">
+          <div>
+            <div class="flex items-center justify-between text-sm mb-2">
+              <label for="angle" class="text-white font-medium">Угол наклона</label>
+              <b id="av" class="font-jakarta font-bold text-pastelPink">35°</b>
+            </div>
+            <input id="angle" type="range" min="0" max="90" value="35" class="pastel-slider">
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-sm mb-2">
+              <label for="az" class="text-white font-medium">Азимут (0° — юг)</label>
+              <b id="zv" class="font-jakarta font-bold text-pastelLime">0°</b>
+            </div>
+            <input id="az" type="range" min="-180" max="180" value="0" class="pastel-slider">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="lat" class="block text-xs text-mutedText mb-2">Широта, °</label>
+              <input id="lat" type="number" value="55" min="-90" max="90" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1.5 leading-relaxed">
+                Вписывай географическую широту места от <span class="text-white">-90°</span> до <span class="text-white">90°</span> (по умолчанию <span class="text-pastelLime">55°</span> — средняя полоса). От неё зависит базовый рекомендуемый угол наклона.
+              </p>
+            </div>
+            <div>
+              <label for="season" class="block text-xs text-mutedText mb-2">Сезон</label>
+              <select id="season" class="dark-select">
+                <option value="summer">Лето</option>
+                <option value="spring" selected>Весна / осень</option>
+                <option value="winter">Зима</option>
+              </select>
+              <p class="text-[11px] text-mutedText mt-1.5 leading-relaxed">
+                Выбери время года (по умолчанию <span class="text-pastelPink">Весна / осень</span>): летом целевой угол уменьшается на 15°, зимой — увеличивается на 15°.
+              </p>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-mutedText leading-relaxed">
+            Ползунки выше: <span class="text-white">Угол наклона</span> (0° — горизонтально, 90° — вертикально, старт 35°) и <span class="text-white">Азимут</span> (-180°..180°, где 0° — строго на юг). Кнопка <span class="text-pastelPink">«Подобрать угол»</span> автоматически выставит расчётный оптимум.
+          </p>
+
+          <button type="button" id="opt" class="pill-cta-pink py-3 px-6 text-xs">
+            <span>Подобрать угол</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bento-card p-5">
+              <div class="text-xs text-mutedText">Расчётная эффективность</div>
+              <div id="eff" class="font-jakarta font-extrabold text-3xl text-pastelLime mt-2">--%</div>
+            </div>
+            <div class="bento-card p-5">
+              <div class="text-xs text-mutedText">Индекс эффективности</div>
+              <div id="idx" class="font-jakarta font-extrabold text-2xl sm:text-3xl text-pastelPink mt-2">-- / 100</div>
+            </div>
+          </div>
+
+          <div id="advice" class="bento-card p-5 border-pastelPink/40 text-sm text-white leading-relaxed">
+            --
+          </div>
+
+          <p class="text-xs text-mutedText leading-relaxed px-1">
+            Упрощённая модель: не учитывает затенение, температуру, загрязнение и локальную погоду.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         РАЗДЕЛ 4: КАЛЬКУЛЯТОР
+         ================================================================ -->
+    <section id="view-calculator" class="hidden space-y-6">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cardBg border border-cardStroke text-xs text-pastelYellow font-medium mb-2">
+          ● Прогноз генерации
+        </span>
+        <h2 class="font-jakarta font-extrabold text-3xl sm:text-4xl text-white tracking-tight">
+          Калькулятор энергии
+        </h2>
+        <p class="text-sm text-mutedText mt-1">
+          Оцени потенциальную выработку солнечной станции.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bento-card p-6 space-y-4">
+          <div>
+            <label for="w" class="block text-xs text-mutedText mb-1.5">Мощность одной панели (Вт)</label>
+            <input id="w" type="number" value="400" min="1" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Номинальная мощность одного модуля в ваттах (по умолчанию <span class="text-pastelPink">400 Вт</span>). Влияет на установленную мощность в кВт и общую выработку.
+            </p>
+          </div>
+          <div>
+            <label for="n" class="block text-xs text-mutedText mb-1.5">Количество панелей</label>
+            <input id="n" type="number" value="12" min="1" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Сколько панелей входит в станцию (по умолчанию <span class="text-pastelLime">12 шт.</span>). Умножается на мощность одной панели.
+            </p>
+          </div>
+          <div>
+            <label for="hours" class="block text-xs text-mutedText mb-1.5">Солнечные часы в день</label>
+            <input id="hours" type="number" value="4" min="0" max="24" step="0.1" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Эквивалентные часы пикового солнца за сутки от <span class="text-white">0</span> до <span class="text-white">24</span> (по умолчанию <span class="text-pastelYellow">4 ч</span>). Определяет дневную, месячную и годовую генерацию.
+            </p>
+          </div>
+          <div>
+            <label for="ce" class="block text-xs text-mutedText mb-1.5">КПД системы (%)</label>
+            <input id="ce" type="number" value="80" min="1" max="100" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Общий коэффициент полезного действия станции с учётом потерь в кабелях и инверторе, от <span class="text-white">1%</span> до <span class="text-white">100%</span> (по умолчанию <span class="text-pastelLavender">80%</span>).
+            </p>
+          </div>
+
+          <button type="button" id="calc" class="pill-cta-pink py-3 px-6 text-xs">
+            <span>Рассчитать</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bento-card p-6">
+              <div class="text-xs text-mutedText">Установленная мощность</div>
+              <div id="kw" class="font-jakarta font-extrabold text-3xl text-pastelPink mt-2">-- кВт</div>
+            </div>
+            <div class="bento-card p-6">
+              <div class="text-xs text-mutedText">За день</div>
+              <div id="day" class="font-jakarta font-extrabold text-3xl text-pastelLime mt-2">-- кВт·ч</div>
+            </div>
+            <div class="bento-card p-6">
+              <div class="text-xs text-mutedText">За месяц</div>
+              <div id="month" class="font-jakarta font-extrabold text-3xl text-pastelLavender mt-2">-- кВт·ч</div>
+            </div>
+            <div class="bento-card p-6">
+              <div class="text-xs text-mutedText">За год</div>
+              <div id="year" class="font-jakarta font-extrabold text-3xl text-pastelYellow mt-2">-- кВт·ч</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-mutedText leading-relaxed px-1">
+            Месяц принят за 30 дней, год — за 365 дней. Это ориентировочный расчёт, не прогноз реальной выработки.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         РАЗДЕЛ 5: SUN TRACKER
+         ================================================================ -->
+    <section id="view-tracker" class="hidden space-y-6">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cardBg border border-cardStroke text-xs text-pastelYellow font-medium mb-2">
+          ● Солнечная дуга
+        </span>
+        <h2 class="font-jakarta font-extrabold text-3xl sm:text-4xl text-white tracking-tight">
+          Sun tracker — путь солнца
+        </h2>
+        <p class="text-sm text-mutedText mt-1">
+          Меняй время, день года и широту, чтобы увидеть условное положение солнца.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-4 bento-card p-6 space-y-4">
+          <div>
+            <div class="flex items-center justify-between text-sm mb-2">
+              <label for="time" class="text-white font-medium">Время суток</label>
+              <b id="timev" class="font-jakarta font-bold text-pastelYellow">12:00</b>
+            </div>
+            <input id="time" type="range" min="6" max="18" step="0.25" value="12" class="pastel-slider">
+            <p class="text-[11px] text-mutedText mt-1.5 leading-relaxed">
+              Ползунок времени от <span class="text-white">06:00</span> до <span class="text-white">18:00</span> с шагом 15 минут (по умолчанию <span class="text-pastelYellow">12:00</span>). Сдвигает солнце по дуге и меняет высоту и освещённость.
+            </p>
+          </div>
+
+          <div>
+            <label for="doy" class="block text-xs text-mutedText mb-1.5">День года (1–365)</label>
+            <input id="doy" type="number" min="1" max="365" value="172" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Порядковый номер дня в году от <span class="text-white">1</span> (1 января) до <span class="text-white">365</span> (по умолчанию <span class="text-pastelPink">172</span> — день летнего солнцестояния). Задаёт склонение солнца.
+            </p>
+          </div>
+
+          <div>
+            <label for="tlat" class="block text-xs text-mutedText mb-1.5">Широта (°)</label>
+            <input id="tlat" type="number" value="55" min="-90" max="90" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Широта наблюдателя от <span class="text-white">-90°</span> до <span class="text-white">90°</span> (по умолчанию <span class="text-pastelLime">55°</span>). Влияет на максимальную высоту солнца над горизонтом.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+              <div class="text-[11px] text-mutedText">Высота солнца</div>
+              <div id="alt" class="font-jakarta font-extrabold text-2xl text-pastelPink mt-1">--°</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+              <div class="text-[11px] text-mutedText">Условная освещённость</div>
+              <div id="intensity" class="font-jakarta font-extrabold text-2xl text-pastelLime mt-1">--%</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-mutedText leading-relaxed">
+            Условная модель солнечной дуги, не точный астрономический расчёт.
+          </p>
+        </div>
+
+        <div class="lg:col-span-8 bento-card p-5 flex items-center justify-center">
+          <canvas id="sun" width="700" height="300" class="w-full h-auto rounded-2xl block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         РАЗДЕЛ 6: ПРОЕКТИРОВАНИЕ
+         ================================================================ -->
+    <section id="view-designer" class="hidden space-y-6">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cardBg border border-cardStroke text-xs text-pastelLavender font-medium mb-2">
+          ● Конфигуратор массива
+        </span>
+        <h2 class="font-jakarta font-extrabold text-3xl sm:text-4xl text-white tracking-tight">
+          Проектирование станции
+        </h2>
+        <p class="text-sm text-mutedText mt-1">
+          Задай размеры площадки и панели — сайт оценит размещение и установленную мощность.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bento-card p-6 space-y-4">
+          <div>
+            <label for="pname" class="block text-xs text-mutedText mb-1.5">Название проекта</label>
+            <input id="pname" type="text" value="Моя солнечная станция" maxlength="50" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Любое название до 50 символов (по умолчанию <span class="text-pastelPink">«Моя солнечная станция»</span>). Попадёт в заголовок плана и текстовый отчёт <span class="text-white">.txt</span>.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="rl" class="block text-xs text-mutedText mb-1.5">Длина площадки (м)</label>
+              <input id="rl" type="number" value="10" min="0.1" step="0.1" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                Длина крыши или участка в метрах, от <span class="text-white">0.1 м</span> (по умолчанию <span class="text-pastelLime">10 м</span>). Задаёт горизонтальный размер зоны монтажа.
+              </p>
+            </div>
+            <div>
+              <label for="rw" class="block text-xs text-mutedText mb-1.5">Ширина площадки (м)</label>
+              <input id="rw" type="number" value="6" min="0.1" step="0.1" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                Ширина площадки в метрах, от <span class="text-white">0.1 м</span> (по умолчанию <span class="text-pastelLime">6 м</span>). Вместе с длиной определяет площадь площадки в м².
+              </p>
+            </div>
+            <div>
+              <label for="ml" class="block text-xs text-mutedText mb-1.5">Длина панели (м)</label>
+              <input id="ml" type="number" value="1.7" min="0.1" step="0.1" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                Длина одного модуля в метрах (по умолчанию <span class="text-pastelLavender">1.7 м</span>). Алгоритм сам сравнит обычную и повёрнутую ориентацию.
+              </p>
+            </div>
+            <div>
+              <label for="mw" class="block text-xs text-mutedText mb-1.5">Ширина панели (м)</label>
+              <input id="mw" type="number" value="1.1" min="0.1" step="0.1" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                Ширина одного модуля в метрах (по умолчанию <span class="text-pastelLavender">1.1 м</span>). Используется для расчёта поместившегося числа панелей и их площади.
+              </p>
+            </div>
+            <div>
+              <label for="dw" class="block text-xs text-mutedText mb-1.5">Мощность панели (Вт)</label>
+              <input id="dw" type="number" value="400" min="1" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                Мощность одной панели в ваттах, от <span class="text-white">1 Вт</span> (по умолчанию <span class="text-pastelYellow">400 Вт</span>). Умножается на число панелей для получения общей мощности в кВт.
+              </p>
+            </div>
+            <div>
+              <label for="gap" class="block text-xs text-mutedText mb-1.5">Зазор между панелями (м)</label>
+              <input id="gap" type="number" value="0.1" min="0" step="0.05" class="dark-input">
+              <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+                Технический отступ между панелями в метрах, от <span class="text-white">0 м</span> (по умолчанию <span class="text-pastelPink">0.1 м</span>). Уменьшает шаг раскладки по длине и ширине.
+              </p>
+            </div>
+          </div>
+
+          <button type="button" id="build" class="pill-cta-pink py-3 px-6 text-xs">
+            <span>Создать проект</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-6 bento-card p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="rname" class="font-jakarta font-bold text-lg text-pastelPink">--</h3>
+              <span class="text-xs text-mutedText">План размещения · вид сверху</span>
+            </div>
+
+            <div class="solar-array-grid" id="layout"></div>
+
+            <div class="grid grid-cols-2 gap-3 mt-3">
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Количество панелей</div>
+                <div id="count" class="font-jakarta font-extrabold text-xl text-white mt-1">-- шт.</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Общая мощность</div>
+                <div id="designPower" class="font-jakarta font-extrabold text-xl text-pastelLime mt-1">-- кВт</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Площадь площадки</div>
+                <div id="area" class="font-jakarta font-extrabold text-xl text-pastelLavender mt-1">-- м²</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#302521] border border-cardStroke">
+                <div class="text-[11px] text-mutedText">Площадь панелей</div>
+                <div id="used" class="font-jakarta font-extrabold text-xl text-pastelYellow mt-1">-- м²</div>
+              </div>
+            </div>
+
+            <div id="report" class="mt-3.5 p-4 rounded-2xl bg-[#302521] border border-pastelPink/30 text-xs text-white leading-relaxed">
+              --
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" id="download" class="pill-cta-outline py-3 px-5 text-xs">
+              <span>Скачать отчёт (.txt)</span>
+            </button>
+            <span id="downloadFeedback" class="text-xs text-pastelLime"></span>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-xs text-mutedText leading-relaxed px-1">
+        Предварительная оценка: не учитывает препятствия, затенение, проходы, несущую способность и требования монтажа. Для реальной установки нужен инженерный проект.
+      </p>
+    </section>
+
+  </main>
+
+  <!-- ==================== ПОДВАЛ ==================== -->
+  <footer class="max-w-[1180px] w-full mx-auto px-4 sm:px-6 pb-8 pt-4 border-t border-white/[0.05] flex flex-wrap items-center justify-between gap-3 text-xs text-mutedText">
+    <div>SOLARIUM © 2026 · Energy Studio · Расчёты ориентировочные.</div>
+    <div class="flex items-center gap-4">
+      <button type="button" data-nav="home" class="hover:text-white cursor-pointer transition-colors">Обзор</button>
+      <button type="button" data-nav="monitoring" class="hover:text-white cursor-pointer transition-colors">Мониторинг</button>
+      <button type="button" id="footerPostBtn" class="hover:text-pastelPink cursor-pointer transition-colors">POST /api/telemetry</button>
+    </div>
+  </footer>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО POST /api/telemetry ==================== -->
+  <div id="telemetryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+    <div class="w-full max-w-md bento-card p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-cardStroke">
+        <div>
+          <span class="text-[11px] font-medium text-pastelPink">POST /api/telemetry</span>
+          <h3 id="modalHeading" class="font-jakarta font-bold text-xl text-white mt-0.5">
+            Обновить данные телеметрии
+          </h3>
+        </div>
+        <button type="button" id="closeModalX" class="w-9 h-9 rounded-full bg-[#51413A] hover:bg-[#2E2E34] text-white flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="telemetryPostForm" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="inVoltage" class="block text-xs text-mutedText mb-1.5">Напряжение (В)</label>
+            <input id="inVoltage" type="number" step="0.01" value="18.65" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Напряжение панели в вольтах, например <span class="text-white">18.65</span> (демо ~17.5–18.5 В).
+            </p>
+          </div>
+          <div>
+            <label for="inCurrent" class="block text-xs text-mutedText mb-1.5">Сила тока (А)</label>
+            <input id="inCurrent" type="number" step="0.01" value="2.58" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Ток нагрузки в амперах, например <span class="text-white">2.58</span> (демо ~2.2–2.6 А). Мощность посчитается как В × А.
+            </p>
+          </div>
+          <div>
+            <label for="inTemp" class="block text-xs text-mutedText mb-1.5">Температура (°C)</label>
+            <input id="inTemp" type="number" step="0.1" value="31.5" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              Температура модуля в °C, например <span class="text-white">31.5</span>. Меняет тепловую шкалу панели.
+            </p>
+          </div>
+          <div>
+            <label for="inEff" class="block text-xs text-mutedText mb-1.5">Эффективность (%)</label>
+            <input id="inEff" type="number" step="0.1" value="18.6" class="dark-input">
+            <p class="text-[11px] text-mutedText mt-1 leading-relaxed">
+              КПД преобразования в %, например <span class="text-white">18.6</span>. Обновляет бегунок КПД и свечение ячеек.
+            </p>
+          </div>
+        </div>
+
+        <div id="modalStatusMsg" class="text-xs text-pastelLime min-h-[18px]"></div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" id="cancelModalBtn" class="pill-cta-outline py-2.5 px-5 text-xs">Отмена</button>
+          <button type="submit" class="pill-cta-pink py-2.5 px-5 text-xs">Отправить JSON</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+
+      function fmt(val, dec = 2) {
+        const n = Number(val);
+        return Number.isFinite(n) ? n.toFixed(dec) : '--';
+      }
+
+      function fmtRu(val, maxDec = 1) {
+        const n = Number(val);
+        return Number.isFinite(n)
+          ? n.toLocaleString('ru-RU', { maximumFractionDigits: maxDec })
+          : '--';
+      }
+
+      // Навигация между 6 разделами
+      const sections = ['home', 'monitoring', 'optimizer', 'calculator', 'tracker', 'designer'];
+
+      function syncNavButtons(activeView) {
+        document.querySelectorAll('[data-nav]').forEach((el) => {
+          const target = el.getAttribute('data-nav');
+          const isMatch = target === activeView;
+          if (el.classList.contains('nav-tab-btn')) {
+            el.classList.toggle('active', isMatch);
+            el.setAttribute('aria-current', isMatch ? 'page' : 'false');
+          }
+        });
+      }
+
+      let telemetryChart = null;
+
+      function initTelemetryChart() {
+        const canvas = $('telemetryChart');
+        if (!canvas || !window.Chart) return null;
+        if (telemetryChart) return telemetryChart;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        telemetryChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: [],
+            datasets: [{
+              label: 'Мощность (Вт)',
+              data: [],
+              borderColor: '#C98292',
+              backgroundColor: 'rgba(201, 130, 146, 0.14)',
+              pointBackgroundColor: '#8DB7A5',
+              pointBorderColor: '#3C302B',
+              pointRadius: 3,
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: {
+                labels: {
+                  color: '#FFFFFF',
+                  font: { family: '"Plus Jakarta Sans", "Inter", sans-serif', size: 12 }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#B3A39B', maxTicksLimit: 7 },
+                grid: { color: 'rgba(255, 255, 255, 0.06)' }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: '#B3A39B' },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' }
+              }
+            }
+          }
+        });
+        return telemetryChart;
+      }
+
+      function navigateTo(view) {
+        if (!sections.includes(view)) return;
+        sections.forEach((sec) => {
+          const el = $('view-' + sec);
+          if (el) {
+            el.classList.toggle('hidden', sec !== view);
+          }
+        });
+        syncNavButtons(view);
+        if (view === 'monitoring') {
+          const chart = initTelemetryChart();
+          if (chart) chart.resize();
+        }
+        if (view === 'tracker') {
+          drawSun();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.addEventListener('click', (e) => {
+        const navTrigger = e.target.closest('[data-nav]');
+        if (navTrigger) {
+          e.preventDefault();
+          const targetView = navTrigger.getAttribute('data-nav');
+          navigateTo(targetView);
+        }
+      });
+
+      let latestTelemetry = {
+        voltage: 18.5,
+        current: 2.45,
+        power: 45.32,
+        temperature: 32.1,
+        efficiency: 18.2,
+        status: 'online'
+      };
+      let isDemoRunning = true;
+      const voltageHistory = [18.2, 18.4, 18.1, 18.6, 18.3, 18.7, 18.5];
+
+      // Создаём 24 ячейки (4 ряда × 6 столбцов) для живой визуализации солнечной панели
+      if ($('pvCellsGrid')) {
+        $('pvCellsGrid').innerHTML = Array.from({ length: 24 }, (_, i) =>
+          `<div class="pv-cell" data-cell-index="${i}"></div>`
+        ).join('');
+      }
+
+      function updateSolarPanelVisual(d) {
+        const power = Math.max(0, Number(d.power) || 0);
+        const voltage = Math.max(0, Number(d.voltage) || 0);
+        const current = Math.max(0, Number(d.current) || 0);
+        const temp = Number(d.temperature) || 0;
+        const eff = Math.max(0, Number(d.efficiency) || 0);
+
+        const powerNorm = Math.min(1, power / 60);
+        const currentNorm = Math.min(1, current / 3.5);
+        const effNorm = Math.min(1, eff / 26);
+        const tempNorm = Math.max(0, Math.min(1, temp / 75));
+
+        const frame = $('pvModuleFrame');
+        if (frame) {
+          const glowAlpha = (0.14 + powerNorm * 0.42).toFixed(2);
+          frame.style.setProperty('--pv-glow', glowAlpha);
+          frame.style.borderColor = temp > 50 ? 'rgba(201, 130, 146, 0.65)' : '#604C44';
+        }
+
+        const cells = document.querySelectorAll('#pvCellsGrid .pv-cell');
+        cells.forEach((cell, idx) => {
+          const wave = 0.86 + 0.14 * Math.sin(idx * 0.7 + power * 0.15);
+          const cellPower = Math.min(0.95, Math.max(0.16, powerNorm * 0.82 * wave));
+          const cellEff = Math.min(0.85, Math.max(0.15, effNorm * 0.75 * wave));
+          const cellCurrent = Math.min(0.85, Math.max(0.12, currentNorm * 0.72 * wave));
+          const cellGlare = Math.min(0.7, Math.max(0.15, 0.2 + powerNorm * 0.45));
+
+          cell.style.setProperty('--cell-power', cellPower.toFixed(2));
+          cell.style.setProperty('--cell-eff', cellEff.toFixed(2));
+          cell.style.setProperty('--cell-current', cellCurrent.toFixed(2));
+          cell.style.setProperty('--cell-glare', cellGlare.toFixed(2));
+          cell.style.filter = `brightness(${(0.75 + powerNorm * 0.45).toFixed(2)})`;
+        });
+
+        if ($('pvHeatFill')) {
+          $('pvHeatFill').style.width = `${Math.max(4, Math.round(tempNorm * 100))}%`;
+        }
+        if ($('pvTempLabel')) $('pvTempLabel').textContent = `${fmt(temp, 1)} °C`;
+        if ($('pvPanelPowerTag')) $('pvPanelPowerTag').textContent = `${fmt(power, 2)} Вт`;
+        if ($('pvSpecPower')) $('pvSpecPower').textContent = `${fmt(power, 2)} Вт`;
+        if ($('pvSpecVI')) $('pvSpecVI').textContent = `${fmt(voltage, 2)} В · ${fmt(current, 2)} А`;
+        if ($('pvSpecTE')) $('pvSpecTE').textContent = `${fmt(temp, 1)} °C · ${fmt(eff, 1)}%`;
+        if ($('pvSpecState')) $('pvSpecState').textContent = (d.status || 'online').toUpperCase();
+
+        let modeLabel = 'Номинальный';
+        let stateHint = 'Стабильная генерация';
+        let behaviorText =
+          'Панель работает в штатном диапазоне: ячейки равномерно отдают мощность, а нагрев остаётся умеренным.';
+
+        if (temp >= 50) {
+          modeLabel = 'Нагрев модуля';
+          stateHint = 'Повышенная температура';
+          behaviorText =
+            `Температура панели достигла ${fmt(temp, 1)} °C — при сильном нагреве реальный КПД кремния обычно снижается, поэтому следи за вентиляцией тыльной стороны.`;
+        } else if (power >= 48) {
+          modeLabel = 'Пиковая отдача';
+          stateHint = 'Высокая генерация';
+          behaviorText =
+            `Высокая выходная мощность (${fmt(power, 2)} Вт): ячейки панели подсвечены максимально ярко, напряжение и ток на высоком уровне.`;
+        } else if (power < 20) {
+          modeLabel = 'Слабый свет';
+          stateHint = 'Низкая генерация';
+          behaviorText =
+            `Мощность снижена до ${fmt(power, 2)} Вт: свечение ячеек приглушено — так выглядит панель при облачности или слабом освещении.`;
+        }
+
+        if ($('pvVisualModeBadge')) $('pvVisualModeBadge').textContent = modeLabel;
+        if ($('pvSpecHint')) $('pvSpecHint').textContent = stateHint;
+        if ($('pvBehaviorNote')) $('pvBehaviorNote').textContent = behaviorText;
+      }
+
+      function generateDemoPacket() {
+        const voltage = Number((18.0 + (Math.random() - 0.5)).toFixed(2));
+        const current = Number((2.4 + (Math.random() * 0.4 - 0.2)).toFixed(2));
+        return {
+          voltage,
+          current,
+          power: Number((voltage * current).toFixed(2)),
+          temperature: Number((30.0 + Math.random() * 3.0).toFixed(1)),
+          efficiency: Number((17.5 + (Math.random() * 2.0 - 1.0)).toFixed(1)),
+          status: 'online'
+        };
+      }
+
+      function updateMiniVoltageWave(newVoltage) {
+        voltageHistory.push(Number(newVoltage));
+        if (voltageHistory.length > 8) voltageHistory.shift();
+
+        const minV = 17.3;
+        const maxV = 18.8;
+        const stepX = 160 / (voltageHistory.length - 1);
+        const pts = voltageHistory.map((v, idx) => {
+          const norm = Math.max(0, Math.min(1, (v - minV) / (maxV - minV)));
+          const y = 52 - norm * 36;
+          return `${(idx * stepX).toFixed(1)},${y.toFixed(1)}`;
+        });
+
+        const lineD = 'M' + pts.join(' L');
+        const areaD = `${lineD} L160,64 L0,64 Z`;
+        if ($('miniVoltageLine')) $('miniVoltageLine').setAttribute('d', lineD);
+        if ($('miniVoltageArea')) $('miniVoltageArea').setAttribute('d', areaD);
+      }
+
+      function renderAllTelemetry(d) {
+        const nowStr = new Date().toLocaleTimeString('ru-RU');
+        const pDec = fmt(d.power, 2);
+        const pComma = pDec.replace('.', ',');
+        const vStr = fmt(d.voltage, 2);
+        const cStr = fmt(d.current, 2);
+        const tStr = fmt(d.temperature, 1);
+        const eStr = fmt(d.efficiency, 1);
+
+        // Обновление Hero Bento на вкладке «Обзор»
+        if ($('heroPowerBig')) $('heroPowerBig').textContent = pComma;
+        if ($('heroCardSub')) $('heroCardSub').textContent = `${vStr} В • ${cStr} А`;
+        if ($('heroVoltageBadge')) $('heroVoltageBadge').textContent = `${vStr} В`;
+        if ($('heroCurrentText')) $('heroCurrentText').textContent = `${cStr} А`;
+        if ($('heroTempBig')) $('heroTempBig').textContent = tStr;
+        if ($('heroEffBig')) $('heroEffBig').textContent = `${eStr}%`;
+        if ($('heroUpdatedTime')) $('heroUpdatedTime').textContent = nowStr;
+        if ($('heroStatusTitle')) {
+          $('heroStatusTitle').textContent = isDemoRunning ? 'Демо-поток активен' : 'Данные POST приняты';
+        }
+
+        updateMiniVoltageWave(d.voltage);
+
+        // Обновление вкладки «Мониторинг»
+        if ($('monPower')) $('monPower').textContent = pDec;
+        if ($('monVoltage')) $('monVoltage').textContent = vStr;
+        if ($('monCurrent')) $('monCurrent').textContent = cStr;
+        if ($('monTemp')) $('monTemp').textContent = tStr;
+        if ($('monEfficiency')) $('monEfficiency').textContent = `${eStr} %`;
+        if ($('monUpdated')) $('monUpdated').textContent = nowStr;
+        if ($('monConnection')) $('monConnection').textContent = 'Подключено';
+        if ($('monStatusBadge')) $('monStatusBadge').textContent = 'Сервер работает';
+
+        updateSolarPanelVisual(d);
+
+        const activeChart = initTelemetryChart();
+        if (activeChart) {
+          activeChart.data.labels.push(nowStr);
+          activeChart.data.datasets[0].data.push(Number(d.power));
+          if (activeChart.data.labels.length > 20) {
+            activeChart.data.labels.shift();
+            activeChart.data.datasets[0].data.shift();
+          }
+          activeChart.update();
+        }
+      }
+
+      function refreshTelemetry() {
+        if (isDemoRunning) {
+          latestTelemetry = generateDemoPacket();
+        }
+        renderAllTelemetry(latestTelemetry);
+      }
+
+      initTelemetryChart();
+      refreshTelemetry();
+      setInterval(refreshTelemetry, 3000);
+
+      // Кнопка запуска/паузы демо-симуляции и пилюльный переключатель в Hero
+      function syncSimulationControls() {
+        if ($('simIcon')) $('simIcon').textContent = isDemoRunning ? '❚❚' : '▶';
+        if ($('simLabel')) $('simLabel').textContent = isDemoRunning ? 'Пауза симуляции' : 'Демо-симуляция';
+
+        if ($('pillModeDemo') && $('pillModeServer')) {
+          if (isDemoRunning) {
+            $('pillModeDemo').className = 'px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-[#51413A] border border-[#604C44] text-white';
+            $('pillModeServer').className = 'px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer text-mutedText hover:text-white inline-flex items-center gap-2';
+          } else {
+            $('pillModeDemo').className = 'px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer text-mutedText hover:text-white';
+            $('pillModeServer').className = 'px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-[#51413A] border border-[#604C44] text-white inline-flex items-center gap-2';
+          }
+        }
+      }
+
+      syncSimulationControls();
+
+      $('toggleSimulationBtn')?.addEventListener('click', () => {
+        isDemoRunning = !isDemoRunning;
+        syncSimulationControls();
+        refreshTelemetry();
+      });
+
+      $('pillModeDemo')?.addEventListener('click', () => {
+        isDemoRunning = true;
+        syncSimulationControls();
+        refreshTelemetry();
+      });
+
+      $('pillModeServer')?.addEventListener('click', () => {
+        openTelemetryModal();
+      });
+
+      // Слайдер целевого КПД на главной карточке
+      $('heroEffSlider')?.addEventListener('input', (e) => {
+        const val = Number(e.target.value).toFixed(1);
+        if ($('heroEffSliderVal')) $('heroEffSliderVal').textContent = `${val}%`;
+        latestTelemetry.efficiency = Number(val);
+        if ($('heroEffBig')) $('heroEffBig').textContent = `${val}%`;
+        if ($('monEfficiency')) $('monEfficiency').textContent = `${val} %`;
+        updateSolarPanelVisual(latestTelemetry);
+      });
+
+      // Модальное окно POST /api/telemetry
+      function openTelemetryModal() {
+        const modal = $('telemetryModal');
+        if (!modal) return;
+        $('inVoltage').value = latestTelemetry.voltage;
+        $('inCurrent').value = latestTelemetry.current;
+        $('inTemp').value = latestTelemetry.temperature;
+        $('inEff').value = latestTelemetry.efficiency;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeTelemetryModal() {
+        const modal = $('telemetryModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if ($('modalStatusMsg')) $('modalStatusMsg').textContent = '';
+      }
+
+      $('headerPostBtn')?.addEventListener('click', openTelemetryModal);
+      $('heroQuickPostBtn')?.addEventListener('click', openTelemetryModal);
+      $('monOpenPostBtn')?.addEventListener('click', openTelemetryModal);
+      $('footerPostBtn')?.addEventListener('click', openTelemetryModal);
+      $('closeModalX')?.addEventListener('click', closeTelemetryModal);
+      $('cancelModalBtn')?.addEventListener('click', closeTelemetryModal);
+      $('telemetryModal')?.addEventListener('click', (e) => {
+        if (e.target === $('telemetryModal')) closeTelemetryModal();
+      });
+
+      $('telemetryPostForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const voltage = Number($('inVoltage').value) || 0;
+        const current = Number($('inCurrent').value) || 0;
+        const temperature = Number($('inTemp').value) || 0;
+        const efficiency = Number($('inEff').value) || 0;
+        const power = Number((voltage * current).toFixed(2));
+
+        latestTelemetry = {
+          voltage,
+          current,
+          power,
+          temperature,
+          efficiency,
+          status: 'online'
+        };
+
+        if ($('heroEffSlider')) $('heroEffSlider').value = Math.min(26, Math.max(10, efficiency));
+        if ($('heroEffSliderVal')) $('heroEffSliderVal').textContent = `${efficiency.toFixed(1)}%`;
+
+        isDemoRunning = false;
+        syncSimulationControls();
+        renderAllTelemetry(latestTelemetry);
+
+        if ($('modalStatusMsg')) {
+          $('modalStatusMsg').textContent = `Данные обновлены · Мощность ${power} Вт`;
+        }
+        setTimeout(closeTelemetryModal, 650);
+      });
+
+      // Раздел «Оптимизация»
+      function optimize() {
+        const a = Number($('angle').value);
+        const z = Number($('az').value);
+        const lat = Number($('lat').value) || 0;
+        const season = $('season').value;
+        const target = Math.min(65, Math.max(0, Math.abs(lat) + (season === 'summer' ? -15 : season === 'winter' ? 15 : 0)));
+        const score = Math.max(0, 100 - 0.45 * Math.abs(a - target) - 0.35 * Math.abs(z));
+
+        $('av').textContent = `${a}°`;
+        $('zv').textContent = `${z}°`;
+        $('eff').textContent = `${Math.round(score)}%`;
+        $('idx').textContent = `${Math.round(score)} / 100`;
+        $('advice').textContent = score > 95
+          ? 'Положение панели близко к оптимальному.'
+          : `Попробуй угол около ${Math.round(target)}° и направление ближе к югу.`;
+      }
+
+      ['angle', 'az', 'lat', 'season'].forEach((id) => {
+        $(id)?.addEventListener('input', optimize);
+      });
+
+      $('opt')?.addEventListener('click', () => {
+        const lat = Number($('lat').value) || 0;
+        const season = $('season').value;
+        $('angle').value = Math.round(Math.max(0, Math.min(65, Math.abs(lat) + (season === 'summer' ? -15 : season === 'winter' ? 15 : 0))));
+        $('az').value = 0;
+        optimize();
+      });
+      optimize();
+
+      // Раздел «Калькулятор»
+      function calc() {
+        const w = Math.max(0, Number($('w').value) || 0);
+        const n = Math.max(0, Number($('n').value) || 0);
+        const h = Math.max(0, Math.min(24, Number($('hours').value) || 0));
+        const ce = Math.max(0, Math.min(100, Number($('ce').value) || 0));
+
+        const kw = (w * n) / 1000;
+        const day = (kw * h * ce) / 100;
+
+        $('kw').textContent = `${fmtRu(kw, 2)} кВт`;
+        $('day').textContent = `${fmtRu(day, 2)} кВт·ч`;
+        $('month').textContent = `${fmtRu(day * 30, 1)} кВт·ч`;
+        $('year').textContent = `${fmtRu(day * 365, 0)} кВт·ч`;
+      }
+
+      $('calc')?.addEventListener('click', calc);
+      ['w', 'n', 'hours', 'ce'].forEach((id) => $(id)?.addEventListener('input', calc));
+      calc();
+
+      // Раздел «Sun tracker»
+      function drawSun() {
+        const c = $('sun');
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        const t = Number($('time').value);
+        const lat = Number($('tlat').value) || 0;
+        const day = Math.min(365, Math.max(1, Number($('doy').value) || 1));
+
+        const rad = Math.PI / 180;
+        const dec = 23.44 * Math.sin(((2 * Math.PI) * (284 + day)) / 365);
+        const ha = (t - 12) * 15;
+        const sinAlt = Math.sin(lat * rad) * Math.sin(dec * rad) + Math.cos(lat * rad) * Math.cos(dec * rad) * Math.cos(ha * rad);
+        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt))) / rad;
+        const intensity = Math.max(0, Math.sin(Math.max(0, alt) * rad)) * 100;
+
+        $('timev').textContent = `${String(Math.floor(t)).padStart(2, '0')}:${String(Math.round((t % 1) * 60)).padStart(2, '0')}`;
+        $('alt').textContent = `${Math.round(alt)}°`;
+        $('intensity').textContent = `${Math.round(intensity)}%`;
+
+        ctx.clearRect(0, 0, 700, 300);
+        ctx.fillStyle = '#302521';
+        ctx.fillRect(0, 0, 700, 300);
+
+        // Линия горизонта
+        ctx.strokeStyle = '#604C44';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(35, 235);
+        ctx.lineTo(665, 235);
+        ctx.stroke();
+
+        // Пунктирная дуга пути солнца
+        ctx.strokeStyle = '#80665B';
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        ctx.ellipse(350, 235, 280, 185, 0, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const x = 350 + Math.sin(ha * rad) * 280;
+        const y = 235 - Math.max(0, Math.sin(alt * rad)) * 185;
+
+        // Вертикальная проекция
+        ctx.strokeStyle = '#C98292';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, 235);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Солнце
+        ctx.fillStyle = '#D5AF68';
+        ctx.shadowColor = '#D5AF68';
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.arc(x, y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#D5AF68';
+        ctx.font = 'bold 14px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('СОЛНЦЕ', Math.min(570, x + 22), Math.max(25, y - 16));
+
+        // Солнечная панель
+        ctx.fillStyle = '#8DB7A5';
+        ctx.beginPath();
+        ctx.roundRect(270, 205, 160, 30, 8);
+        ctx.fill();
+
+        ctx.fillStyle = '#8DB7A5';
+        ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('СОЛНЕЧНАЯ ПАНЕЛЬ', 282, 280);
+      }
+
+      ['time', 'doy', 'tlat'].forEach((id) => $(id)?.addEventListener('input', drawSun));
+      drawSun();
+
+      // Раздел «Проектирование»
+      let reportText = '';
+
+      function buildProject() {
+        const L = Math.max(0.1, Number($('rl').value) || 0.1);
+        const W = Math.max(0.1, Number($('rw').value) || 0.1);
+        const a = Math.max(0.1, Number($('ml').value) || 0.1);
+        const b = Math.max(0.1, Number($('mw').value) || 0.1);
+        const g = Math.max(0, Number($('gap').value) || 0);
+        const watts = Math.max(0, Number($('dw').value) || 0);
+
+        const c1 = Math.floor((L + g) / (a + g));
+        const r1 = Math.floor((W + g) / (b + g));
+        const c2 = Math.floor((L + g) / (b + g));
+        const r2 = Math.floor((W + g) / (a + g));
+        const rot = c2 * r2 > c1 * r1;
+        const count = Math.min(500, Math.max(0, rot ? c2 * r2 : c1 * r1));
+        const cols = Math.max(1, rot ? c2 : c1);
+        const power = (count * watts) / 1000;
+        const used = count * a * b;
+        const name = ($('pname').value || '').trim() || 'Солнечный проект';
+
+        $('rname').textContent = name;
+        $('count').textContent = `${count} шт.`;
+        $('designPower').textContent = `${fmtRu(power, 2)} кВт`;
+        $('area').textContent = `${fmtRu(L * W, 1)} м²`;
+        $('used').textContent = `${fmtRu(used, 1)} м²`;
+
+        $('layout').style.gridTemplateColumns = `repeat(${Math.min(cols, 10)}, 1fr)`;
+        $('layout').innerHTML = Array.from({ length: Math.min(count, 100) }, () => '<span></span>').join('');
+
+        $('report').textContent =
+          `${name}: ${count} панелей, ${fmtRu(power, 2)} кВт. ${rot ? 'Выбрана повёрнутая ориентация.' : 'Выбрана стандартная ориентация.'}`;
+
+        reportText =
+          `Проект: ${name}\n` +
+          `Площадка: ${L} × ${W} м\n` +
+          `Площадь: ${fmtRu(L * W, 2)} м²\n` +
+          `Размер панели: ${a} × ${b} м\n` +
+          `Количество панелей: ${count}\n` +
+          `Мощность одной панели: ${watts} Вт\n` +
+          `Общая мощность: ${fmtRu(power, 2)} кВт\n` +
+          `Площадь панелей: ${fmtRu(used, 2)} м²\n\n` +
+          `Предварительная оценка.`;
+      }
+
+      $('build')?.addEventListener('click', buildProject);
+      ['pname', 'rl', 'rw', 'ml', 'mw', 'dw', 'gap'].forEach((id) => $(id)?.addEventListener('input', buildProject));
+
+      $('download')?.addEventListener('click', () => {
+        buildProject();
+        try {
+          const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+          const u = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = u;
+          a.download = 'Solarium-project.txt';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(u), 1000);
+          if ($('downloadFeedback')) $('downloadFeedback').textContent = 'Отчёт Solarium-project.txt скачан';
+        } catch (err) {
+          if ($('downloadFeedback')) $('downloadFeedback').textContent = 'Ошибка при сохранении отчёта';
+        }
+      });
+
+      buildProject();
+    })();
+  </script>
+</body>
+</html>
